@@ -1,0 +1,39 @@
+{
+  "name": "travelcoordinator",
+  "version": "1.0.0",
+  "description": "A full-stack travel coordinator that allows multiple people to share links, track expenses, and money owed to each other while doubling as a personal travel expense tracker. Typescript, Express, Postgres, React, and React Native(expo) for the mobile app. Deployed on AWS.",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc -p server/tsconfig.json",
+    "watch:ts": "tsc -p server/tsconfig.json --watch",
+    "watch:node": "nodemon server/dist/index.js",
+    "dev": "concurrently \"npm:watch:ts\" \"npm:watch:node\"",
+    "migrate": "node-pg-migrate"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XCode0033/TravelCoordinator.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/XCode0033/TravelCoordinator/issues"
+  },
+  "homepage": "https://github.com/XCode0033/TravelCoordinator#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "concurrently": "^10.0.7",
+    "node-pg-migrate": "^9.0.0",
+    "nodemon": "^3.1.14",
+    "typescript": "^7.0.2"
+  }
+}

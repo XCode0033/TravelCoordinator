@@ -1,3 +1,8 @@
 
 
 /plan.md
+/DEVLOGS.md
+/add-snippets.txt
+.env
+node_modules/
+dist/
