@@ -8,7 +8,7 @@
     "watch:ts": "tsc -p server/tsconfig.json --watch",
     "watch:node": "nodemon server/dist/index.js",
     "dev": "concurrently \"npm:watch:ts\" \"npm:watch:node\"",
-    "migrate": "node-pg-migrate"
+    "migrate": "node-pg-migrate -f .pg-migrate.json"
   },
   "repository": {
     "type": "git",
