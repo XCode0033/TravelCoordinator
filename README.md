@@ -17,6 +17,8 @@ A full-stack travel coordinator that allows multiple people to share links, trac
 - Payment history
 - Calculator
 
+## Future additions
+- Currently only uses USD style 2-decimal currencies for now. I intend to include others in the future.
 ## Teach Stack
 
 | Layer    | Technology                                               |
