@@ -1,10 +1,11 @@
 import * as z from 'zod'
-import { emailSchema, passwordSchema } from './user.schema'
+import { displayNameSchema, emailSchema, passwordSchema } from './user.schema.js'
 
 // because the rules are built into the individual schemas themselves, i don't think i need to change anything for the register and login schemas.
 export const registerSchema = z.object({
     email: emailSchema,
-    password: passwordSchema
+    password: passwordSchema,
+    display_name:displayNameSchema
 })
 
 
