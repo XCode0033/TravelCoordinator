@@ -2,7 +2,11 @@ import app from '../src/app';
 import request from 'supertest'
 import {pool} from '../src/config/db';
 import { login } from '../src/controllers/authControllers';
-import cookieParser from 'cookie-parser'
+import expectCookies from 'supertest/lib/cookies';
+import { loginSchema, registerSchema } from '../src/schemas/accessSchemas';
+import e from 'express';
+import { safeParse } from 'zod';
+
 const cookieConfirm = request.cookies
 
 afterEach(async () => {
@@ -22,29 +26,51 @@ describe("Testing /api/auth/register. POST", () => {
 
         console.log(res.body)
         expect(res.status).toBe(201)
+        console.log('Register test case: 201, /api/auth/register is reachble')
+    })
+})
+
+describe('Register failure test cases', () => {
+    it.each([
+        // bad email
+        ['tester@.com', 8, false, 'joestar12'], 
+        // <8 password
+        ['tester@example.com', 5, false, 'joestar12'],
+        // >72 password
+        ['tester@example.com', 73, false, 'joestar12'],
+        // proper everything
+        ['tester@example.com', 9, true, 'joestar12']
+    ])('Returns 401 bad body ZOD: email: %s password: %i returns %p', (email: string, length: number, expected: boolean, display_name:string) => {
+        const password = 'a'.repeat(length);
+        const input = { email, password, display_name };
+        const result = registerSchema.safeParse(input);
         
-    })
-})
+        expect(result.success).toBe(expected);
+    }),
 
 
-describe('"Rough test on if login actually does anything', () => {
-    it('login succeeds and returns 200', async() => {
-        const res = await request(app)
+   it('Returns 409 duplicate email', async() => {
+        const user1 = await request(app)
         .post('/api/auth/register')
-        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+        .send({email:'tester2@example.com', password:'Minecraft123', display_name: 'Joestar12'})
 
-        console.log(res.body)
-        expect(res.status).toBe(201)
+        console.log(user1.body)
+        expect(user1.status).toBe(201)
+        console.log('User 1 created successfully!')
+        
+       
+        const user2 = await request(app)
+        .post('/api/auth/register')
+        .send({email:'tester2@example.com', password:'Minecraft123', display_name: 'Joestar12'})
 
-        // ----
-        const login_attempt = await request(app)
-        .post('/api/auth/login')
-        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
-
-        console.log(login_attempt.body)
-        expect(login_attempt.status).toBe(200)
+        console.log(user2.body)
+        expect(user2.status).toBe(409)
+        expect(user2.body.error).toBe('Email already exists')
+        console.log('User 2 could not be created due to duplication. ZOD 409')
     })
 })
+
+
 
 describe('Login success cases', () => {
     const agent = request.agent(app)
@@ -63,12 +89,79 @@ describe('Login success cases', () => {
         .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
         .expect(200)
         .expect(cookieConfirm.set({name:'token', options: ['httponly']}))
-     
+        console.log('cookie: ', loginAttempt.headers['set-cookie'])
+        console.log('Login success case: 200,  login page accessible.')
+    })
+})
 
-       
+describe('Login failure cases', () => {
+    it('Returns 400 for bad requests', async() => {
+        const register = await request.agent(app)
+        .post('/api/auth/register')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+
+        console.log(register.body)
+        expect(register.status).toBe(201)
+        const cookies = register.headers['set-cookie']
+        expect(cookies).not.toBe(true)
+
+        const loginAttempt = await request.agent(app)
+        .post('/api/auth/login')
+        .send({email:'logintester@.com', password:'Minecraft123', display_name: 'Joestar12'})
+        .expect(400)
+        .expect(cookieConfirm.not('set', {name: 'token'}))
+        
+        expect(loginAttempt.body.error[0].message).toBe('Invalid email address')
+        console.log('Login failure case: 400, bad request')
     })
 
+    it('Returns 401 unauthorized for improper data', async() => {
+        const register = await request.agent(app)
+        .post('/api/auth/register')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
 
+        console.log(register.body)
+        expect(register.status).toBe(201)
+        const cookies = register.headers['set-cookie']
+        expect(cookies).not.toBe(true)
 
-   
+        const loginAttempt = await request.agent(app)
+        .post('/api/auth/login')
+        .send({email:'unloggedUser@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+        .expect(401)
+        .expect(cookieConfirm.not('set', {name: 'token'}))
+
+        expect(loginAttempt.body.error).toBe('invalid email or password')
+        console.log('Login failure case: 401, User unauthorized')
+    })
 })
+
+describe('Logout Success cases', () => {
+    it('Returns 200 OK ', async() => {
+        const register = await request.agent(app)
+        .post('/api/auth/register')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+
+        console.log(register.body)
+        expect(register.status).toBe(201)
+        const cookies = register.headers['set-cookie']
+        expect(cookies).not.toBe(true)
+
+        const loginAttempt = await request.agent(app)
+        .post('/api/auth/login')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+        .expect(200)
+
+        const logout = await request.agent(app)
+        .post('/api/auth/logout')
+        .expect(200)
+        const logoutCookies = logout.headers['set-cookie']
+        expect(logoutCookies[0]).toMatch(/^token=;/);
+
+        console.log('Login success case: 200. user logged in successfully.')
+    })
+})
+
+
+
+
