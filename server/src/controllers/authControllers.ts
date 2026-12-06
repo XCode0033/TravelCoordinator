@@ -6,7 +6,10 @@ import { pool } from '../config/db.js';
 
 const saltRounds = 10;
 
-
+export const me:RequestHandler = async (req, res) => {
+    res.status(200).json({message:'/me reached!'})
+    console.log('From controller: User has reached /me!')
+}
 export const register:RequestHandler = async (req, res) => {
     const {email, password, display_name} = req.body
     const hash = await bcrypt.hash(password, saltRounds)
@@ -77,7 +80,7 @@ if (!JWT_SECRET) {
                     sameSite:'lax',
                     maxAge: 7 * 24 * 60 * 60 * 1000
                 })
-            return res.status(200).json({message:'Login successful'})
+            return res.status(200).json({user})
         }catch(err){
 
         res.status(500).json({error:'Internal server error from login'})
@@ -102,3 +105,6 @@ export const logout:RequestHandler = async(req, res) => {
 
     
 }
+
+
+

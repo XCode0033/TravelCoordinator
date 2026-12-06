@@ -158,10 +158,45 @@ describe('Logout Success cases', () => {
         const logoutCookies = logout.headers['set-cookie']
         expect(logoutCookies[0]).toMatch(/^token=;/);
 
-        console.log('Login success case: 200. user logged in successfully.')
+        console.log('logout success case: 200. user logged out successfully.')
     })
 })
 
 
+describe('/me with and without auth', () => {
+    it('/auth/me is reachible without auth, returns 200 OK, will need to change expectation to error code later.', async() => {
+        const res = await request(app)
+        .get('/api/auth/me')
+    
+        expect(res.status).not.toBe(200)
+        console.log(res.body)
+    });
+
+    it('/auth/me gets through verifyAuth with proper credentials.', async() => {
+        const agent = request.agent(app)
+        const register = await agent
+        .post('/api/auth/register')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+
+        expect(register.status).toBe(201)
+        const cookies = register.headers['set-cookie']
+        expect(cookies).not.toBe(true)
+
+        const loginAttempt = await agent
+        .post('/api/auth/login')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+        .expect(200)
+        console.log(loginAttempt.headers['set-cookie'])
+
+        const me = await agent
+        .get('/api/auth/me')
+        console.log('/me test')
+        expect(me.status).toBe(200)
+        console.log(me.body)
+     
+        
+    })
+
+})
 
 
