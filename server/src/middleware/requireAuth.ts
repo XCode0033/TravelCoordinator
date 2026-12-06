@@ -1,12 +1,7 @@
 import jwt from 'jsonwebtoken'
 import type { Request, Response, NextFunction } from 'express'
 import cookieParser from 'cookie-parser'
-type User =  {
-    user_id: number,
-    display_name: string,
-    email: string,
-    password:string,
-}
+
 export function verifyAuth(req:Request, res:Response, next:NextFunction) {
     const token = req.cookies.token
     if(!token){return res.status(401).json({message:'Unauthorized: missing token!'})}

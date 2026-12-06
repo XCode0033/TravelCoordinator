@@ -7,9 +7,35 @@ import { pool } from '../config/db.js';
 const saltRounds = 10;
 
 export const me:RequestHandler = async (req, res) => {
-    res.status(200).json({message:'/me reached!'})
-    console.log('From controller: User has reached /me!')
+    res.status(200).json({user: req.user})
+
 }
+
+export const googleCallback:RequestHandler = async (req, res) => {
+    const user = req.user as { user_id: number };
+
+    const JWT_SECRET = process.env.JWT_SECRET;
+    if (!JWT_SECRET) {
+        throw new Error('JWT_SECRET is not set');
+    }
+
+    const jwtToken = jwt.sign(
+        { user_id: user.user_id },
+        JWT_SECRET,
+        { expiresIn: '7d' }
+    )
+
+    res.cookie('token', jwtToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 7 * 24 * 60 * 60 * 1000
+    })
+
+    res.redirect('/api/auth/me')
+}
+
+// ---------- App Auth
 export const register:RequestHandler = async (req, res) => {
     const {email, password, display_name} = req.body
     const hash = await bcrypt.hash(password, saltRounds)
@@ -88,6 +114,33 @@ if (!JWT_SECRET) {
         return;
     }
 }
+// ---------
+
+
+// External Auth
+
+export const google:RequestHandler = (req, res) => {
+    res.status(200)
+    return;
+}
+
+
+
+
+
+
+//------------
+
+
+export const findGmail:RequestHandler = async(req,res) => {
+    
+}
+
+
+
+
+
+
 
 export const logout:RequestHandler = async(req, res) => {
     try {
