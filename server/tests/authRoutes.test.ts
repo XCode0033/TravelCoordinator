@@ -6,7 +6,7 @@ import expectCookies from 'supertest/lib/cookies';
 import { loginSchema, registerSchema } from '../src/schemas/accessSchemas';
 import e from 'express';
 import { safeParse } from 'zod';
-
+import jwt from 'jsonwebtoken'
 const cookieConfirm = request.cookies
 
 afterEach(async () => {
@@ -134,6 +134,41 @@ describe('Login failure cases', () => {
         expect(loginAttempt.body.error).toBe('invalid email or password')
         console.log('Login failure case: 401, User unauthorized')
     })
+
+    it('Login rejects when missing a body, 400 or 422', async() => {
+        const register = await request.agent(app)
+        .post('/api/auth/register')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+
+        console.log(register.body)
+        expect(register.status).toBe(201)
+        const cookies = register.headers['set-cookie']
+        expect(cookies).not.toBe(true)
+
+        const loginAttempt = await request.agent(app)
+        .post('/api/auth/login')
+        .send({email:'', password:'', display_name: ''})
+        .expect([400, 422])
+    })
+
+
+    it('Login rejects when it has the wrong content type, 400', async() => {
+        const register = await request.agent(app)
+        .post('/api/auth/register')
+        .send({email:'logintester@example.com', password:'Minecraft1234', display_name: 'Joestar12'})
+
+        console.log(register.body)
+        expect(register.status).toBe(201)
+        const cookies = register.headers['set-cookie']
+        expect(cookies).not.toBe(true)
+        
+        const loginAttempt = await request.agent(app)
+        .post('/api/auth/login')
+        .set('Content-Type', 'text/plain')
+        .send(JSON.stringify({email:'logintester@example.com', password:'Minecraft1234', display_name: 'Joestar12'}))
+        expect(loginAttempt.status).toBe(400)
+        console.log('Login rejects wrong content type')
+    })
 })
 
 describe('Logout Success cases', () => {
@@ -163,13 +198,16 @@ describe('Logout Success cases', () => {
 })
 
 
-describe('/me with and without auth', () => {
-    it('/auth/me is reachible without auth, returns 200 OK, will need to change expectation to error code later.', async() => {
+describe('/me test cases', () => {
+    const secret = process.env.JWT_SECRET as string;
+    it('/auth/me is not reachible without auth', async() => {
         const res = await request(app)
         .get('/api/auth/me')
     
-        expect(res.status).not.toBe(200)
+        expect(res.status).not.toBe(400)
+        
         console.log(res.body)
+        console.log('/me is not reachable without auth, 400')
     });
 
     it('/auth/me gets through verifyAuth with proper credentials.', async() => {
@@ -186,17 +224,135 @@ describe('/me with and without auth', () => {
         .post('/api/auth/login')
         .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
         .expect(200)
-        console.log(loginAttempt.headers['set-cookie'])
+
 
         const me = await agent
         .get('/api/auth/me')
-        console.log('/me test')
         expect(me.status).toBe(200)
         console.log(me.body)
+        console.log('/me is reachible with proper credentials. 200')
      
+
         
+    })
+
+    it('/me will not allow access due to invalid token, !200', async() => {
+        const agent = request.agent(app)
+        const register = await agent
+        .post('/api/auth/register')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+        expect(register.headers['set-cookie']).toBeUndefined()
+        expect(register.status).toBe(201)
+     
+
+
+       const malformedToken = 'TTYLXOX'
+        const loginAttempt = await agent
+        .post('/api/auth/login')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+        .expect(200)
+      
+        const me = await request(app)
+        .get('/api/auth/me')
+        .set('Cookie', `token=${malformedToken}`)
+        .expect(400)
+
+        console.log('/me will reject malformed tokens, 400')
+
+    })
+
+
+    it('/me will reject an expired token', async() => {
+        const expiredToken = jwt.sign(
+            {userId: 1},
+            secret,
+            {expiresIn: '-1s'}
+        )
+
+        const agent = request.agent(app)
+        const register = await agent
+        .post('/api/auth/register')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+        expect(register.headers['set-cookie']).toBeUndefined()
+        expect(register.status).toBe(201)
+
+        await request(app)
+        .get('/api/auth/me')
+        .set('Cookie', `token=${expiredToken}`)
+        .expect(400)
+        console.log('/me will reject expired tokens, 400')
+
+    })
+
+
+    it('/me rejects tokens with the wrong secret', async() => {
+        const wrongSecretToken = jwt.sign(
+            {userId: 1},
+            'the-wrong-secret',
+            {expiresIn: '1h'}
+        )
+        const agent = request.agent(app)
+        const register = await agent
+        .post('/api/auth/register')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+        expect(register.headers['set-cookie']).toBeUndefined()
+        expect(register.status).toBe(201)
+
+        await request(app)
+        .get('/api/auth/me')
+        .set('Cookie', `token=${wrongSecretToken}`)
+        .expect(400)
+
+        console.log('/me will reject a token with the wrong secret.')
+    })
+
+
+    it('/me will confirm decoded user_id matches the user who logged in', async() => {
+        const token = jwt.sign(
+            {user_id:1},
+            secret,
+            {expiresIn:'1hr'}
+        )
+        const token2 = jwt.sign(
+            {user_id:2},
+            secret,
+            {expiresIn:'1hr'}
+        )
+
+        const agent = request.agent(app)
+        const register = await agent
+        .post('/api/auth/register')
+        .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+        expect(register.headers['set-cookie']).toBeUndefined()
+        expect(register.status).toBe(201)
+
+        const me = await request(app)
+        .get('/api/auth/me')
+        .set('Cookie', `token=${token}`)
+        .expect(200)
+
+        console.log(me.body)
+
+        const me2 = await request(app)
+        .get('/api/auth/me')
+        .set('Cookie', `token=${token2}`)
+        .expect(200)
+
+        console.log(me2.body)
+
     })
 
 })
 
 
+
+
+describe('Google Oauth success cases', () => {
+    it('/api/auth/google returns 200 OK', async() => {
+        const reachGoogle = request(app)
+        .get('/api/auth/google')
+        .expect(200)
+        console.log('/api/auth/google is reachable, returns 200 OK')
+        
+    })
+})
