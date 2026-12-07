@@ -2,7 +2,13 @@
 
 /plan.md
 /DEVLOGS.md
+/DEVLOGS-CHECKLIST.md
 /add-snippets.txt
+/Technical-Decisions.md
+/OAuth-secret
+/OAuth.md
+/REACT-DOCS.md
 .env
+.env.test
 node_modules/
 dist/
