@@ -33,6 +33,16 @@
             "name": "travelcoordinatordb",
             "database": "travelcoordinatordb",
             "username": "xavier"
+        },
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 5432,
+            "driver": "PostgreSQL",
+            "name": "test_travelcoordinatordb",
+            "database": "travelcoordinatordb_test",
+            "username": "xavier"
         }
     ]
 }
