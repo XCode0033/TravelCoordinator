@@ -64,8 +64,33 @@ Two pages,
     
 
 
+    *Currently working on**
+    `/login` page
+    *notice*
+    Should i have `isLoggedIn` on the login page to be set to `true` apon success or once they make it to the new page? i assume set it to `true` before they move so it has the proof needed.
+    **Completed**
+    `Register` 
+    - Adds user to DB
+    - Rejects duplicates with `409`
+    - Redirects to `/login` successfully
+    
+    **Note**
+    Look at login before proceeding. I'm tired so im going to just commit right now. claude wired it so it works. I need to look at it.
+
+    - Added router to react
+    - Wired up `/register`, `/login` and both succeed properly.
+    - **Did not** wire OAuth. Later task.
+    
+    **Errors I ran into**
+    `${API_URL}/register`
+     - (fixed)I though the api_url was /api/auth but its the http://localhost:8004 so i needed to add `/api/auth/register`
+        - I checked postman and saw that it worked which meant it wasn't a server issue. Wasn't a server <-> react issues just router issue.
+
+
+
     ## Design Decisions
     - Using query params to create the success message given from `register`
+    - Successful `register` redirects user to `/login` for re-entry.
 
 
 
