@@ -68,10 +68,7 @@ const Register = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 />
 
-                <button className="text-green bg-purple-500"
-                type="submit"
-                onClick={handleSubmit}
-                >
+                <button className="text-green bg-purple-500">
                     <p>Submit</p>
                 </button>
             </form>

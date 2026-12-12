@@ -4,7 +4,7 @@ import { API_URL } from '../../tools/API_URL';
 import { useSearchParams } from 'react-router-dom';
 const Login = () => {
   const [email, setEmail] = useState<string>('')
-  const [display_name, setDisplay_name] = useState<string>('')
+
   const [password, setPassword] = useState<string>('')
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [error, setError] = useState<string | null >(null)
@@ -26,7 +26,6 @@ const Login = () => {
         },
         body: JSON.stringify({
           email,
-          display_name,
           password
         })
       })
