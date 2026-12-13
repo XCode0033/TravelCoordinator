@@ -95,3 +95,18 @@ Two pages,
 
 
 # 12/8/26
+
+# 12/12/26
+did a little bit of work learning tests.
+do 5-6 from claude on the most recent test. Already confirms that the email, username, and password inputs are textable.
+
+
+# 12/13/26
+1. OAuth from register and login are wired correctly. Just using an <a>
+2. added `FRONTEND_URL` to `.env`(top level) & `.env.test`
+3. Changed the route to the `process.env.FRONTEND_URL`
+
+
+### Bugs i ran into
+When I went to redirect from the login to the home, it said something about sessions being inactive and did i install `express-sessions`.
+This is because I forgot to add `session:false` to the routes since I'm using jwt.
