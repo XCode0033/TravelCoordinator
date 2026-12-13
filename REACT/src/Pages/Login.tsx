@@ -69,12 +69,20 @@ const Login = () => {
 
       {error && <p className='text-red-600'>{error}</p>}
 
+      
+        <div>
+        <a href={`${API_URL}/api/auth/google`} className='text-white'>Register with Google</a>
+
+        </div>
+      
       <button className='bg-green-500 rounded-lg'
       type='submit'
       disabled={isLoading}
       >
         <p className='text-black'>{isLoading ? 'Logging in...' : 'Login'}</p>
       </button>
+    
+
     </form>
       
     

@@ -10,11 +10,11 @@ const router = Router();
 
 
 router.get('/auth/me', (verifyAuth), me);
-router.get('/auth/google', 
-    passport.authenticate('google', {scope: ['profile', 'email']})
+router.get('/auth/google',
+    passport.authenticate('google', {scope: ['profile', 'email'], session: false})
 )
 router.get('/auth/google/callback',
-    passport.authenticate('google', {failureRedirect: '/auth/login'}), // change when home page is made
+    passport.authenticate('google', {failureRedirect: `${process.env.FRONTEND_URL}/login`, session: false}),
     googleCallback
 )
 

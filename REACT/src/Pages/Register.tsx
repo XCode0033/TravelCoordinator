@@ -68,10 +68,15 @@ const Register = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 />
 
+                <a href={`${API_URL}/api/auth/google`} className="text-white">Register through google?</a>
                 <button className="text-green bg-purple-500">
                     <p>Submit</p>
                 </button>
+
+                {error && <p className="text-red-600">{error}</p>}
             </form>
+
+
         </>
     );
 }
