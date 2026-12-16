@@ -15,7 +15,11 @@ export function verifyAuth(req:Request, res:Response, next:NextFunction) {
             })
             return;
         }
-        req.user = decoded
+        if (typeof decoded !== 'object' || decoded === null || typeof decoded.user_id !== 'number') {
+            res.status(400).json({ message: 'Invalid token payload' })
+            return;
+        }
+        req.user = { user_id: decoded.user_id }
         return next();
     })
    

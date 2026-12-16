@@ -1,10 +1,9 @@
 import 'express';
-import type jwt from 'jsonwebtoken';
 
 declare global {
   namespace Express {
-    interface Request {
-      user?: jwt.JwtPayload | string | undefined;
+    interface User {
+      user_id: number;
     }
   }
 }

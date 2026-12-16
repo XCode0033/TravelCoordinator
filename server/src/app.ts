@@ -1,5 +1,6 @@
 import express from 'express'
 import authRoutes from './routes/authRoutes.js'
+import expenseRoutes from './routes/expenseRoutes.js'
 import cookieParser from 'cookie-parser'
 import bodyParser from 'body-parser'
 import './config/passport.js'
@@ -18,4 +19,5 @@ app.get('/health', (req, res) => {
 })
 
 app.use('/api', authRoutes)
+app.use('/api', expenseRoutes)
 export default app

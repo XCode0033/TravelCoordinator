@@ -1,13 +1,15 @@
 import app from '../src/app';
 import request from 'supertest'
 import {pool} from '../src/config/db';
-import { login } from '../src/controllers/authControllers';
+import { googleCallback, login } from '../src/controllers/authControllers';
 import expectCookies from 'supertest/lib/cookies';
 import { loginSchema, registerSchema } from '../src/schemas/accessSchemas';
 import e from 'express';
 import { safeParse } from 'zod';
 import jwt from 'jsonwebtoken'
+import {jest, expect} from '@jest/globals'
 const cookieConfirm = request.cookies
+
 
 afterEach(async () => {
   await pool.query("DELETE FROM users WHERE email LIKE '%@example.com'");
@@ -354,5 +356,23 @@ describe('Google Oauth success cases', () => {
         .expect(200)
         console.log('/api/auth/google is reachable, returns 200 OK')
         
+    }),
+
+    it('google callback', async() => {
+        const req = {user: {user_id:1,}} as any
+        const res = {
+            cookie: jest.fn(),
+            redirect: jest.fn(),
+        } as any
+        await googleCallback(req, res, jest.fn())
+
+        expect(res.cookie).toHaveBeenCalledWith(
+            'token',
+            expect.any(String),
+            expect.objectContaining({httpOnly: true})
+        )
+
+        expect(res.redirect).toHaveBeenCalledWith(`${process.env.FRONTEND_URL}/home`)
     })
 })
+
