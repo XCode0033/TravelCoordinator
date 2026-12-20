@@ -9,6 +9,7 @@
     "watch:node": "nodemon server/dist/index.js",
     "dev": "concurrently \"npm:watch:ts\" \"npm:watch:node\"",
     "migrate": "node-pg-migrate -f .pg-migrate.json",
+    "migrate:test": "node-pg-migrate -f .pg-migrate.json --envPath .env.test",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest"
   },
   "repository": {

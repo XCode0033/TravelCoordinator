@@ -20,18 +20,18 @@ afterAll(async () => {
 describe('Get expense test suit', () => {
     it('Returns 200 apon being reached', async() => {
         const res = await request(app)
-        .get('/api/auth/me/expenses')
+        .get('/api/me/expenses')
         .set('Cookie', `token=${token}`)
 
         expect(res.status).toBe(200)
-        console.log('/api/auth/me/expense: Returns 200 OK')
+        console.log('/api/me/expense: Returns 200 OK')
     })
 
     it('Returns 401 if lacking token', async() => {
         const res = await request(app)
-        .get('/api/auth/me/expenses')
+        .get('/api/me/expenses')
         
         expect(res.status).toBe(401)
-        console.log('/api/auth/me/expenses: Returns 404 when without token.')
+        console.log('/api/me/expenses: Returns 404 when without token.')
     })
 })
