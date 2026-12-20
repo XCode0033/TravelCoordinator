@@ -3,13 +3,10 @@ import request from 'supertest'
 import {pool} from '../src/config/db';
 import { googleCallback, login } from '../src/controllers/authControllers';
 import expectCookies from 'supertest/lib/cookies';
-import { loginSchema, registerSchema } from '../src/schemas/accessSchemas';
-import e from 'express';
-import { safeParse } from 'zod';
 import jwt from 'jsonwebtoken'
 import {jest, expect} from '@jest/globals'
 const cookieConfirm = request.cookies
-
+import { registerSchema } from '../src/schemas/accessSchemas';
 
 afterEach(async () => {
   await pool.query("DELETE FROM users WHERE email LIKE '%@example.com'");

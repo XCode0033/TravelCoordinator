@@ -4,7 +4,7 @@ import { pool } from '../config/db.js';
 export const getExpenses:RequestHandler = async(req,res) => {
     const user_id = req.user?.user_id
     try{
-        if(!user_id){ // or === 0?
+        if(!user_id){ 
             console.log('Could not find user by id.')
             res.status(401).json({message:'Could not find user by id'})
             return;
@@ -26,28 +26,28 @@ export const getExpenses:RequestHandler = async(req,res) => {
 };
 
 export const createPersonalExpense: RequestHandler = async(req, res) => {
-    const user_id = req.user?.user_id; // getting the user_id to target specific user
-    if(!user_id){ // if there is no id, an unknown id, or anything but the valid ID in the required circumstance, it give's an error.
+    const user_id = req.user?.user_id; 
+    if(!user_id){ // 
         console.log('Could not find user by id')
         res.status(401).json({error:'Could not find user by id'})
         return;
     }
-    const {paid_by, description, amount, currency,location,priority} = req.body // I believe I need to make them optional, i htink using ? but i don't know the syntax.
+    const {paid_by, description, amount, currency,location,priority} = req.body 
     try{
         const createExpense = await pool.query(`
             INSERT INTO expenses(created_by, paid_by, description, amount, currency, location, priority)
             VALUES($1, $2, $3, $4, $5, $6, $7)
             RETURNING*
-            `, [user_id, paid_by, description, amount, currency, location, priority]) // 7 placeholders because user ID gets inserted too
+            `, [user_id, paid_by, description, amount, currency, location, priority]) 
 
-            if(createExpense.rows.length === 0) { // if a row was not created give an error
+            if(createExpense.rows.length === 0) { 
                 console.log('Expense not added')
                 res.status(404).json({error:'Error adding expense.'})
                 return;
             }
-        const newExpense = createExpense.rows[0] // if a row was created put it in 'new expense'
+        const newExpense = createExpense.rows[0] 
 
-       return res.status(201).json({expense: newExpense}) // give new expense back
+       return res.status(201).json({expense: newExpense}) 
     }catch(error){
         console.log('createPersonalExpense catch block error.')
         res.status(500).json({error: 'Internal server error'})
@@ -55,4 +55,70 @@ export const createPersonalExpense: RequestHandler = async(req, res) => {
     }
 
     
+}
+export const findPersonalExpenseById:RequestHandler<{id:string}> = async(req,res) => {
+    const user_id = req.user?.user_id
+    if(!user_id){
+        console.log('Could not find user by id')
+        return res.status(401).json({error:'Could not find user by id.'})
+    }
+
+    const personalExpense_id = req.params.id
+
+    try{ 
+        const findById = await pool.query(`
+                SELECT *
+                FROM expenses
+                WHERE expense_id = $1 AND created_by = $2
+                `, [personalExpense_id, user_id])
+        console.log('Found expense_id:', personalExpense_id)
+
+        
+        if(findById.rows.length === 0){
+            console.log('No expense found by id of: ', personalExpense_id)
+            return res.status(404).json({error:'No expense found by that id.'})
+        }
+        const expense = findById.rows[0]
+
+        return res.status(200).json({expense:expense})
+    }catch(error){
+        console.log('findPersonalExpense catch block error. 500')
+        return res.status(500).json({error:'Internal Server Error.'})
+    }
+}
+export const deletePersonalExpense:RequestHandler = async(req,res) => {
+    const user_id = req.user?.user_id
+    if(!user_id){
+        console.log('Could not find user by id')
+        return res.status(401).json({error:'Could not find user by id.'})
+    }
+
+    const personalExpense_id = req.params.id
+    try{
+        const findPersonalExpense = await pool.query(`
+            SELECT expense_id FROM expenses
+            WHERE expense_id = $1 AND created_by = $2
+            `, [personalExpense_id, user_id])
+        if(findPersonalExpense.rows.length != 0) {
+            const deletePersonalExpense = await pool.query(`
+                DELETE FROM expenses
+                WHERE expense_id = $1 AND created_by = $2
+                RETURNING*
+                `, [personalExpense_id, user_id])
+            const deletedPersonalExpense = deletePersonalExpense.rows[0]
+            console.log(`Expense with id of ${personalExpense_id}, has been deleted by user: ${user_id}`)
+            return res.status(200).json({message:'expense successfully deleted!', deletedExpense:deletedPersonalExpense})
+            
+        }else{
+
+            console.log('No expense found by id of ', personalExpense_id)
+            return res.status(404).json({error:'No expense found by that id'})
+        }
+    }catch(error){
+
+        console.log('deleteExpense catch block error. 500')
+        return res.status(500).json({error:'Internal Server Error.'})
+    }
+
+
 }
