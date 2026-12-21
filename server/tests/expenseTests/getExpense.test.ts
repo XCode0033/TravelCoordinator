@@ -35,3 +35,43 @@ describe('Get expense test suit', () => {
         console.log('/api/me/expenses: Returns 404 when without token.')
     })
 })
+
+
+it('patch expense returns 200 OK', async() => {
+  const agent = request.agent(app)
+
+  const register = await agent
+  .post('/api/auth/register')
+  .send({email:'tester@example.com', display_name:'Joestar12', password: 'Minecraft123'})
+  expect([200, 201]).toContain(register.status)
+  console.log('User registered successfully')
+  const login = await agent
+  .post('/api/auth/login')
+  .send({email:'tester@example.com', password:'Minecraft123'})
+  .expect(200)
+  console.log('User logged in successfully')
+  const createExpense = await agent
+  .post('/api/me/createPersonalExpense')
+  .send({
+    description:'expense description sent through test.',
+    amount:300,
+    location:'Ohio',
+    priority:'high',
+    paid_by:register.body.user.user_id
+  })
+  .expect(201)
+  console.log('User created expense successfully')
+
+  const patchExpense = await agent
+  .patch(`/api/me/patchPersonalExpense/${createExpense.body.expense.expense_id}`)
+  .send({
+    description:'Newly patched description fro the previously created one.',
+    amount:250,
+    currency:'USD',
+    location:'Canada',
+    priority:'highest'
+  })
+  .expect(200)
+  console.log('User patched expense successfuly.')
+
+})

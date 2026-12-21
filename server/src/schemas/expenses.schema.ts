@@ -20,6 +20,8 @@ export const createPersonalExpenseValidate = z.object({
     priority: expense_priority_schema,
 })
 
+export const patchPersonalExpenseValidate = createPersonalExpenseValidate.partial()
+
 // Party expenses support four ways of splitting the bill. The payer always
 // counts as one of the people splitting it and if they're meant to be exempt,
 // that's handled by sending an `exact` split with a $0 entry for them, not by

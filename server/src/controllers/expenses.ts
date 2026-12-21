@@ -86,6 +86,45 @@ export const findPersonalExpenseById:RequestHandler<{id:string}> = async(req,res
         return res.status(500).json({error:'Internal Server Error.'})
     }
 }
+
+
+export const patchPersonalExpense:RequestHandler<{id:string}> = async(req, res) => {
+    const user_id = req.user?.user_id
+    if(!user_id){
+        console.log('Could not find user by id')
+        return res.status(401).json({error:"Could not find user by id."})
+    }
+    
+    const personalExpense_id = req.params.id
+    
+    const {description, amount, currency, location, priority, paid_by} = req.body
+    try{
+        const patch = await pool.query(`
+            UPDATE expenses
+                SET
+                description = COALESCE($1, description),
+                amount      = COALESCE($2, amount),
+                currency    = COALESCE($3, currency),
+                location    = COALESCE($4, location),
+                priority    = COALESCE($5, priority),
+                paid_by     = COALESCE($6, paid_by)
+                WHERE created_by = $7 AND expense_id = $8
+                RETURNING *
+            `, [description, amount, currency, location, priority, paid_by, user_id, personalExpense_id])
+
+        if(patch.rows.length === 0){
+            console.log('Could not find expense by id')
+            return res.status(404).json({error:"Could not find expense by id."})
+        }
+
+        console.log('Patch success!')
+        return res.status(200).json({updated_expense:patch.rows[0]})
+    }catch(error){
+        console.log('patchPersonal expense catch block error 500')
+        return res.status(500).json({error:'Internal Server Error.'})
+    }
+    
+}
 export const deletePersonalExpense:RequestHandler = async(req,res) => {
     const user_id = req.user?.user_id
     if(!user_id){
