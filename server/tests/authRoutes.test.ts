@@ -34,11 +34,11 @@ describe('Register failure test cases', () => {
         // bad email
         ['tester@.com', 8, false, 'joestar12'], 
         // <8 password
-        ['tester@example.com', 5, false, 'joestar12'],
+        ['authtester@example.com', 5, false, 'joestar12'],
         // >72 password
-        ['tester@example.com', 73, false, 'joestar12'],
+        ['authtester@example.com', 73, false, 'joestar12'],
         // proper everything
-        ['tester@example.com', 9, true, 'joestar12']
+        ['authtester@example.com', 9, true, 'joestar12']
     ])('Returns 401 bad body ZOD: email: %s password: %i returns %p', (email: string, length: number, expected: boolean, display_name:string) => {
         const password = 'a'.repeat(length);
         const input = { email, password, display_name };
