@@ -48,6 +48,7 @@ const Home = () => {
         <div>
           <Link to={'/Expenses'} className="text-white"> To Expenses</Link>
           <h1>Home (/me for now)</h1>
+          
           {isLoading && <p>Loading...</p>}
           {error && <p className="text-red-600">{error}</p>}
           {isLoggedIn && me && (

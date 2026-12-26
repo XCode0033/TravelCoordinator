@@ -9,7 +9,12 @@ const cookieConfirm = request.cookies
 import { registerSchema } from '../src/schemas/accessSchemas';
 
 afterEach(async () => {
-  await pool.query("DELETE FROM users WHERE email LIKE '%@example.com'");
+  await pool.query("DELETE FROM users WHERE email = ANY($1)", [[
+    'tester2@example.com',
+    'logintester@example.com',
+    'unloggedUser@example.com',
+    'metester@example.com',
+  ]]);
 });
 
 afterAll(async () => {
@@ -307,38 +312,41 @@ describe('/me test cases', () => {
 
 
     it('/me will confirm decoded user_id matches the user who logged in', async() => {
-        const token = jwt.sign(
-            {user_id:1},
-            secret,
-            {expiresIn:'1hr'}
-        )
-        const token2 = jwt.sign(
-            {user_id:2},
-            secret,
-            {expiresIn:'1hr'}
-        )
-
-        const agent = request.agent(app)
-        const register = await agent
+        const agent1 = request.agent(app)
+        const register1 = await agent1
         .post('/api/auth/register')
         .send({email:'logintester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
-        expect(register.headers['set-cookie']).toBeUndefined()
-        expect(register.status).toBe(201)
+        expect(register1.status).toBe(201)
 
-        const me = await request(app)
-        .get('/api/auth/me')
-        .set('Cookie', `token=${token}`)
+        await agent1
+        .post('/api/auth/login')
+        .send({email:'logintester@example.com', password:'Minecraft123'})
         .expect(200)
 
-        console.log(me.body)
+        const agent2 = request.agent(app)
+        const register2 = await agent2
+        .post('/api/auth/register')
+        .send({email:'metester@example.com', password:'Minecraft123', display_name: 'Joestar12'})
+        expect(register2.status).toBe(201)
 
-        const me2 = await request(app)
-        .get('/api/auth/me')
-        .set('Cookie', `token=${token2}`)
+        await agent2
+        .post('/api/auth/login')
+        .send({email:'metester@example.com', password:'Minecraft123'})
         .expect(200)
 
-        console.log(me2.body)
+        const me1 = await agent1
+        .get('/api/auth/me')
+        .expect(200)
 
+        const me2 = await agent2
+        .get('/api/auth/me')
+        .expect(200)
+
+        expect(me1.body.user.user_id).toBe(register1.body.user.user_id)
+        expect(me1.body.user.user_id).not.toBe(register2.body.user.user_id)
+
+        expect(me2.body.user.user_id).toBe(register2.body.user.user_id)
+        expect(me2.body.user.user_id).not.toBe(register1.body.user.user_id)
     })
 
 })

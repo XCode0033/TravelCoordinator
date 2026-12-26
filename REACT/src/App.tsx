@@ -3,7 +3,7 @@ import Register from "./Pages/Register"
 import Login from "./Pages/Login"
 import Home from "./Pages/Home"
 import Expenses from "./Pages/Expenses"
-
+import ExpenseId from './Pages/ExpenseId'
 const App = () => {
   return (
     
@@ -12,6 +12,7 @@ const App = () => {
       <Route path="/login" element={<Login />} />
       <Route path="/home" element={<Home />} />
       <Route path="/expenses" element={<Expenses />} />
+      <Route path="/expenses/:id" element={<ExpenseId/>}/>
     </Routes>
     
   )

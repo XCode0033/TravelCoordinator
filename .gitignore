@@ -8,6 +8,7 @@
 /OAuth-secret
 /OAuth.md
 /REACT-DOCS.md
+/claude-edits.md
 .env
 .env.test
 node_modules/

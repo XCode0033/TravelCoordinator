@@ -5,8 +5,11 @@ import { MemoryRouter, useNavigate } from 'react-router-dom'
 import Register from '../Pages/Register'
 import Login from '../Pages/Login'
 import Home from '../Pages/Home'
+import { AuthProvider } from '../AuthContext'
 import userEvent from '@testing-library/user-event'
 import { API_URL } from '../../tools/API_URL'
+import ExpenseBlock from '../Components/ExpenseBlock'
+import type { Expense } from '../../../types/expenseType'
 const mockNavigate = vi.fn()
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom')
@@ -144,14 +147,18 @@ it('Navigates to /login on successful registration', async() => {
 
 
 it('Shows an error message on invalid login', async() => {
-    globalThis.fetch = vi.fn().mockResolvedValueOnce({
-        ok:false,
-        json: async() => ({message: 'Login failed.'}) // check server if im having issues with this
-    })
+    globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok:false, json: async() => ({}) }) // AuthProvider's mount-time /me check
+        .mockResolvedValueOnce({
+            ok:false,
+            json: async() => ({message: 'Login failed.'}) // check server if im having issues with this
+        })
 
     render(
         <MemoryRouter>
-            <Login />
+            <AuthProvider>
+                <Login />
+            </AuthProvider>
         </MemoryRouter>
     )
 
@@ -214,14 +221,18 @@ it(' register catch block works and returns "Something went wrong, please try ag
 })
 
 it('Login navigates to /home?loggedIn=true on success', async() => {
-    globalThis.fetch = vi.fn().mockResolvedValueOnce({
-        ok:true,
-        json: async() => {}
-})
+    globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok:false, json: async() => ({}) }) // AuthProvider's mount-time /me check
+        .mockResolvedValueOnce({
+            ok:true,
+            json: async() => ({ user: { user_id:1, email:'tester@gmail.com', display_name:'Tester' } })
+        })
 
     render(
         <MemoryRouter>
-            <Login />
+            <AuthProvider>
+                <Login />
+            </AuthProvider>
         </MemoryRouter>
     )
 
@@ -241,11 +252,15 @@ it('Login navigates to /home?loggedIn=true on success', async() => {
 
 
 it('login network failure for catch block', async() => {
-    globalThis.fetch = vi.fn().mockRejectedValueOnce(new Error('Something went wrong. Please try again.'))
+    globalThis.fetch = vi.fn()
+        .mockResolvedValueOnce({ ok:false, json: async() => ({}) }) // AuthProvider's mount-time /me check
+        .mockRejectedValueOnce(new Error('Something went wrong. Please try again.'))
 
     render(
         <MemoryRouter>
-            <Login />
+            <AuthProvider>
+                <Login />
+            </AuthProvider>
         </MemoryRouter>
     )
 
@@ -300,12 +315,15 @@ it('/me failure', async() => {
 
 describe('banner tests', () => {
     it('Shows the "registered" banner when arriving from the registration to login screen', async() => {
-       
+        globalThis.fetch = vi.fn().mockResolvedValueOnce({ ok:false, json: async() => ({}) }) // AuthProvider's mount-time /me check
+
         render(
         <MemoryRouter initialEntries={['/login?registered=true']}>
-            <Login />
+            <AuthProvider>
+                <Login />
+            </AuthProvider>
         </MemoryRouter>
-    
+
         )
     
         const successBanner = screen.getByText('Account created! Please log in.')
@@ -314,9 +332,13 @@ describe('banner tests', () => {
     });
 
     it('Does not show the registered banner for a normal visit', async() => {
+        globalThis.fetch = vi.fn().mockResolvedValueOnce({ ok:false, json: async() => ({}) }) // AuthProvider's mount-time /me check
+
         render(
             <MemoryRouter>
-                <Login />
+                <AuthProvider>
+                    <Login />
+                </AuthProvider>
             </MemoryRouter>
         )
 
@@ -325,4 +347,39 @@ describe('banner tests', () => {
         expect(successBanner).not.toBeInTheDocument
     })
     
+})
+
+
+describe('Expense block suite', () => {
+    it('Renders the field names correctly given a sample expense object.', async() => {
+        const mockExpense: Expense = {
+  expense_id: 1,
+  created_by: 10,
+  paid_by: 10,
+  name: 'Test Expense',
+  description: 'A test description',
+  amount: 50,
+  currency: 'USD',
+  location: 'Test Location',
+  priority: 'medium',
+  is_estimated: false,
+}
+        render(
+            <MemoryRouter>
+                <ExpenseBlock
+                expense={mockExpense}
+                onDelete={vi.fn()}
+                onPatch={vi.fn()}
+                showInspectLink={true}
+                />
+            </MemoryRouter>
+        )
+
+       expect(screen.getByText('Test Expense')).toBeInTheDocument()
+       expect(screen.getByText('medium')).toBeInTheDocument()
+       expect(screen.getByText('$50')).toBeInTheDocument()
+       expect(screen.getByText('A test description')).toBeInTheDocument()
+       expect(screen.getByText('USD')).toBeInTheDocument()
+       expect(screen.getByText('Test Location', { exact: false })).toBeInTheDocument()
+    })
 })

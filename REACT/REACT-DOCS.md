@@ -110,3 +110,53 @@ do 5-6 from claude on the most recent test. Already confirms that the email, use
 ### Bugs i ran into
 When I went to redirect from the login to the home, it said something about sessions being inactive and did i install `express-sessions`.
 This is because I forgot to add `session:false` to the routes since I'm using jwt.
+
+
+
+
+
+
+**Production decision**
+The payer can e 
+
+
+## 12/24/26
+FRONTEND 12/24/26
+
+Todo:
+1. Expenses page
+    For now, just have it all be on one page,
+    - Main page
+        - Get all
+        - Find by id
+        - Delete button/edit button inside the expense
+        - Collapsable sidebar pannel that allows create.
+
+
+
+- Completed
+    - state setup
+    - `paid_by` requires user?.user_id which comes from descructured {user} using useAuth() content
+        - src/AuthContext.tsx
+    - **Added `name` to expense**
+
+
+
+## 12/25/26
+**Make sure to look at if the branches are synced before doing anything.**
+
+
+## 12/25/26 or 26/26
+Built expenses page with `<Link>` from home to expenses.
+
+- Todo:
+    - Test get?
+
+    - Build createExpensePiece
+    - Purpose: be a resuable piece for personal and shared. Soonest case is to be a moving(of sorts) menue
+        - Built logic, **double check completeness before moving on**
+        - builf the options piece for priority
+        -  Work on JSX and add `<CreateExpensePiece />` to `expenses`
+    - Delete
+
+later: Find by id, patch
