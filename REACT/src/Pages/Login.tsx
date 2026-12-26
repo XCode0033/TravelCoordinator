@@ -2,7 +2,9 @@ import {useState} from 'react'
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../../tools/API_URL';
 import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../AuthContext';
 const Login = () => {
+  const { setUser } = useAuth()
   const [email, setEmail] = useState<string>('')
 
   const [password, setPassword] = useState<string>('')
@@ -20,6 +22,7 @@ const Login = () => {
     setIsLoggedIn(false)
     try{
       const res = await fetch(`${API_URL}/api/auth/login`, {
+        credentials:'include',
         method:'POST',
         headers: {
           "Content-Type":"application/json"
@@ -36,6 +39,7 @@ const Login = () => {
         return
       }
 
+      setUser(data.user)
       setIsLoggedIn(true)
       navigate('/home?loggedIn=true')
     }catch(error){
@@ -71,7 +75,7 @@ const Login = () => {
 
       
         <div>
-        <a href={`${API_URL}/api/auth/google`} className='text-white'>Register with Google</a>
+        <a href={`${API_URL}/api/auth/google`} className='text-white'>Login with Google</a>
 
         </div>
       

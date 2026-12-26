@@ -7,8 +7,25 @@ import { pool } from '../config/db.js';
 const saltRounds = 10;
 
 export const me:RequestHandler = async (req, res) => {
-    res.status(200).json({user: req.user})
-
+    const user_id = req.user?.user_id
+    if(!user_id){
+        return res.status(401).json({error:'Could not find user by id.'})
+    }
+    try{
+        const result = await pool.query(
+            `SELECT user_id, email, display_name FROM users WHERE user_id = $1`,
+            [user_id]
+        )
+        const user = result.rows[0]
+        if(!user){
+            return res.status(404).json({error:'User not found.'})
+        }
+        return res.status(200).json({user})
+    }catch(err){
+        res.status(500).json({error:'Internal server error from me'})
+        console.log(`Console logged error: ${err}`)
+        return;
+    }
 }
 
 export const googleCallback:RequestHandler = async (req, res) => {
@@ -71,19 +88,19 @@ export const login:RequestHandler = async (req,res) => {
     try{
             const attempt = await pool.query(
                 `
-                SELECT 
-                user_id, email, password_hash
+                SELECT
+                user_id, email, display_name, password_hash
                 FROM users
-                WHERE email = $1 
+                WHERE email = $1
                 `, [email]
             );
 
-        
+
             const user = attempt.rows[0];
             if(!user) {
                 return res.status(401).json({error:'invalid email or password'})
             }
-            
+
             const isMatch = await bcrypt.compare(password, attempt.rows[0].password_hash)
 
             if(!isMatch) {
@@ -106,7 +123,8 @@ if (!JWT_SECRET) {
                     sameSite:'lax',
                     maxAge: 7 * 24 * 60 * 60 * 1000
                 })
-            return res.status(200).json({user})
+            const {password_hash, ...safeUser} = user
+            return res.status(200).json({user: safeUser})
         }catch(err){
 
         res.status(500).json({error:'Internal server error from login'})

@@ -6,7 +6,7 @@ export const getExpenses:RequestHandler = async(req,res) => {
     try{
         if(!user_id){ 
             console.log('Could not find user by id.')
-            res.status(401).json({message:'Could not find user by id'})
+            res.status(401).json({error:'Could not find user by id'})
             return;
         };
 
@@ -32,13 +32,13 @@ export const createPersonalExpense: RequestHandler = async(req, res) => {
         res.status(401).json({error:'Could not find user by id'})
         return;
     }
-    const {paid_by, description, amount, currency,location,priority} = req.body 
+    const {paid_by, description, amount, currency,location,priority,name} = req.body
     try{
         const createExpense = await pool.query(`
-            INSERT INTO expenses(created_by, paid_by, description, amount, currency, location, priority)
-            VALUES($1, $2, $3, $4, $5, $6, $7)
+            INSERT INTO expenses(created_by, paid_by, description, amount, currency, location, priority, name)
+            VALUES($1, $2, $3, $4, $5, $6, $7, $8)
             RETURNING*
-            `, [user_id, paid_by, description, amount, currency, location, priority]) 
+            `, [user_id, paid_by, description, amount, currency, location, priority, name])
 
             if(createExpense.rows.length === 0) { 
                 console.log('Expense not added')
@@ -97,7 +97,7 @@ export const patchPersonalExpense:RequestHandler<{id:string}> = async(req, res) 
     
     const personalExpense_id = req.params.id
     
-    const {description, amount, currency, location, priority, paid_by} = req.body
+    const {description, amount, currency, location, priority, paid_by, name} = req.body
     try{
         const patch = await pool.query(`
             UPDATE expenses
@@ -107,10 +107,11 @@ export const patchPersonalExpense:RequestHandler<{id:string}> = async(req, res) 
                 currency    = COALESCE($3, currency),
                 location    = COALESCE($4, location),
                 priority    = COALESCE($5, priority),
-                paid_by     = COALESCE($6, paid_by)
-                WHERE created_by = $7 AND expense_id = $8
+                paid_by     = COALESCE($6, paid_by),
+                name        = COALESCE($7, name)
+                WHERE created_by = $8 AND expense_id = $9
                 RETURNING *
-            `, [description, amount, currency, location, priority, paid_by, user_id, personalExpense_id])
+            `, [description, amount, currency, location, priority, paid_by, name, user_id, personalExpense_id])
 
         if(patch.rows.length === 0){
             console.log('Could not find expense by id')

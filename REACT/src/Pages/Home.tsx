@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { API_URL } from "../../tools/API_URL";
-
+import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 type Me = {
   user_id: number
   email: string
@@ -45,6 +46,7 @@ const Home = () => {
     <>
       <div>
         <div>
+          <Link to={'/Expenses'} className="text-white"> To Expenses</Link>
           <h1>Home (/me for now)</h1>
           {isLoading && <p>Loading...</p>}
           {error && <p className="text-red-600">{error}</p>}
