@@ -115,7 +115,7 @@ describe('Login failure cases', () => {
         .expect(400)
         .expect(cookieConfirm.not('set', {name: 'token'}))
         
-        expect(loginAttempt.body.error[0].message).toBe('Invalid email address')
+        expect(loginAttempt.body.error).toBe('Invalid email address')
         console.log('Login failure case: 400, bad request')
     })
 
