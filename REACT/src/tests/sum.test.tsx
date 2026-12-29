@@ -1,6 +1,6 @@
 
 import {sum} from './sumFunction'
-import {getByText, render, screen} from '@testing-library/react'
+import {getByText, render, screen, waitFor} from '@testing-library/react'
 import { MemoryRouter, useNavigate } from 'react-router-dom'
 import Register from '../Pages/Register'
 import Login from '../Pages/Login'
@@ -351,19 +351,20 @@ describe('banner tests', () => {
 
 
 describe('Expense block suite', () => {
+    const mockExpense: Expense = {
+        expense_id: 1,
+        created_by: 10,
+        paid_by: 10,
+        name: 'Test Expense',
+        description: 'A test description',
+        amount: 50,
+        currency: 'USD',
+        location: 'Test Location',
+        priority: 'medium',
+        is_estimated: false,
+    }
+
     it('Renders the field names correctly given a sample expense object.', async() => {
-        const mockExpense: Expense = {
-  expense_id: 1,
-  created_by: 10,
-  paid_by: 10,
-  name: 'Test Expense',
-  description: 'A test description',
-  amount: 50,
-  currency: 'USD',
-  location: 'Test Location',
-  priority: 'medium',
-  is_estimated: false,
-}
         render(
             <MemoryRouter>
                 <ExpenseBlock
@@ -381,5 +382,223 @@ describe('Expense block suite', () => {
        expect(screen.getByText('A test description')).toBeInTheDocument()
        expect(screen.getByText('USD')).toBeInTheDocument()
        expect(screen.getByText('Test Location', { exact: false })).toBeInTheDocument()
+    })
+
+    it('Inspect link shows when showInspectLink is true.', async() => {
+        render(
+            <MemoryRouter>
+                <ExpenseBlock
+                expense={mockExpense}
+                onDelete={vi.fn()}
+                onPatch={vi.fn()}
+                showInspectLink={true}
+                />
+            </MemoryRouter>
+        )
+
+        expect(screen.getByText('Inspect')).toBeInTheDocument()
+    })
+
+    it('Inspect link is hidden when showInspectLink is false.', async() => {
+        render(
+            <MemoryRouter>
+                <ExpenseBlock
+                expense={mockExpense}
+                onDelete={vi.fn()}
+                onPatch={vi.fn()}
+                showInspectLink={false}
+                />
+            </MemoryRouter>
+        )
+
+        expect(screen.queryByText('Inspect')).not.toBeInTheDocument()
+    })
+
+    it('onDelete is called once with the expense id when Delete is clicked', async() => {
+        const mockDelete = vi.fn()
+
+        render(
+            <MemoryRouter>
+                <ExpenseBlock
+                expense={mockExpense}
+                onDelete={mockDelete}
+                onPatch={vi.fn()}
+                showInspectLink={true}
+                />
+            </MemoryRouter>
+        )
+
+        const deleteButton = screen.getByRole('button', {name: 'Delete'})
+        await userEvent.click(deleteButton)
+
+        expect(mockDelete).toHaveBeenCalledTimes(1)
+        expect(mockDelete).toHaveBeenCalledWith(mockExpense.expense_id)
+    })
+
+    it('Clicking Edit switches to the editable inputs', async() => {
+        render(
+            <MemoryRouter>
+                <ExpenseBlock
+                expense={mockExpense}
+                onDelete={vi.fn()}
+                onPatch={vi.fn()}
+                showInspectLink={true}
+                />
+            </MemoryRouter>
+        )
+
+        await userEvent.click(screen.getByRole('button', {name: 'Edit'}))
+
+        expect(screen.getByPlaceholderText('Name')).toBeInTheDocument()
+        expect(screen.getByRole('button', {name: 'Save'})).toBeInTheDocument()
+        expect(screen.getByRole('button', {name: 'Cancel'})).toBeInTheDocument()
+    })
+
+    it('Typing into an edit input updates its value', async() => {
+        render(
+            <MemoryRouter>
+                <ExpenseBlock
+                expense={mockExpense}
+                onDelete={vi.fn()}
+                onPatch={vi.fn()}
+                showInspectLink={true}
+                />
+            </MemoryRouter>
+        )
+
+        await userEvent.click(screen.getByRole('button', {name: 'Edit'}))
+
+        const nameInput = screen.getByPlaceholderText('Name')
+        await userEvent.clear(nameInput)
+        await userEvent.type(nameInput, 'Changed Name')
+
+        expect(nameInput).toHaveValue('Changed Name')
+    })
+
+    it('Cancel reverts edits and leaves edit mode', async() => {
+        render(
+            <MemoryRouter>
+                <ExpenseBlock
+                expense={mockExpense}
+                onDelete={vi.fn()}
+                onPatch={vi.fn()}
+                showInspectLink={true}
+                />
+            </MemoryRouter>
+        )
+
+        await userEvent.click(screen.getByRole('button', {name: 'Edit'}))
+
+        const nameInput = screen.getByPlaceholderText('Name')
+        await userEvent.clear(nameInput)
+        await userEvent.type(nameInput, 'Changed Name')
+        expect(nameInput).toHaveValue('Changed Name')
+
+        await userEvent.click(screen.getByRole('button', {name: 'Cancel'}))
+
+        expect(screen.queryByPlaceholderText('Name')).not.toBeInTheDocument()
+        expect(screen.getByText('Test Expense')).toBeInTheDocument()
+    })
+
+    it('Save sends a PATCH request with the right URL and body', async() => {
+        const mockFetch = vi.fn().mockResolvedValueOnce({
+            ok: true,
+            json: async() => ({ updated_expense: { ...mockExpense, name: 'Changed Name' } })
+        })
+        globalThis.fetch = mockFetch
+
+        render(
+            <MemoryRouter>
+                <ExpenseBlock
+                expense={mockExpense}
+                onDelete={vi.fn()}
+                onPatch={vi.fn()}
+                showInspectLink={true}
+                />
+            </MemoryRouter>
+        )
+
+        await userEvent.click(screen.getByRole('button', {name: 'Edit'}))
+
+        const nameInput = screen.getByPlaceholderText('Name')
+        await userEvent.clear(nameInput)
+        await userEvent.type(nameInput, 'Changed Name')
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}))
+
+        await waitFor(() => expect(mockFetch).toHaveBeenCalledWith(
+            `${API_URL}/api/me/patchPersonalExpense/${mockExpense.expense_id}`,
+            expect.objectContaining({
+                method: 'PATCH',
+                credentials: 'include',
+                body: JSON.stringify({
+                    name: 'Changed Name',
+                    description: mockExpense.description,
+                    amount: mockExpense.amount,
+                    currency: mockExpense.currency,
+                    location: mockExpense.location,
+                    priority: mockExpense.priority,
+                })
+            })
+        ))
+    })
+
+    it('Save calls onPatch with the server response on success', async() => {
+        const updatedExpense = { ...mockExpense, name: 'Changed Name' }
+        globalThis.fetch = vi.fn().mockResolvedValueOnce({
+            ok: true,
+            json: async() => ({ updated_expense: updatedExpense })
+        })
+        const mockPatch = vi.fn()
+
+        render(
+            <MemoryRouter>
+                <ExpenseBlock
+                expense={mockExpense}
+                onDelete={vi.fn()}
+                onPatch={mockPatch}
+                showInspectLink={true}
+                />
+            </MemoryRouter>
+        )
+
+        await userEvent.click(screen.getByRole('button', {name: 'Edit'}))
+        const nameInput = screen.getByPlaceholderText('Name')
+        await userEvent.clear(nameInput)
+        await userEvent.type(nameInput, 'Changed Name')
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}))
+
+        // on success it exits edit mode; the displayed name still comes from
+        // the original `expense` prop, since onPatch is just a callback here
+        // and nothing re-renders this component with a new prop in this test.
+        await screen.findByRole('button', {name: 'Edit'})
+
+        expect(mockPatch).toHaveBeenCalledTimes(1)
+        expect(mockPatch).toHaveBeenCalledWith(updatedExpense)
+    })
+
+    it('Save failure keeps the block in edit mode and shows an error', async() => {
+        globalThis.fetch = vi.fn().mockResolvedValueOnce({
+            ok: false,
+            json: async() => ({ error: 'Could not update expense.' })
+        })
+        const mockPatch = vi.fn()
+
+        render(
+            <MemoryRouter>
+                <ExpenseBlock
+                expense={mockExpense}
+                onDelete={vi.fn()}
+                onPatch={mockPatch}
+                showInspectLink={true}
+                />
+            </MemoryRouter>
+        )
+
+        await userEvent.click(screen.getByRole('button', {name: 'Edit'}))
+        await userEvent.click(screen.getByRole('button', {name: 'Save'}))
+
+        expect(await screen.findByText('Could not update expense.')).toBeInTheDocument()
+        expect(mockPatch).not.toHaveBeenCalled()
+        expect(screen.getByRole('button', {name: 'Save'})).toBeInTheDocument()
     })
 })
