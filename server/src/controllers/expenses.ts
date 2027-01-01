@@ -71,7 +71,7 @@ export const findPersonalExpenseById:RequestHandler<{id:string}> = async(req,res
                 FROM expenses
                 WHERE expense_id = $1 AND created_by = $2
                 `, [personalExpense_id, user_id])
-        console.log('Found expense_id:', personalExpense_id)
+        console.log('Found expense_id:', personalExpense_id, 'owned by user: ', user_id)
 
         
         if(findById.rows.length === 0){

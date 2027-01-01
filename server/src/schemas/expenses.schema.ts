@@ -8,9 +8,11 @@ export const expense_location_schema = z.string().trim().max(300, {error:'Locati
 export const expense_is_estimated_schema = z.boolean().default(false)
 export const expense_paid_by_schema = z.int().positive()
 export const expense_party_id_schema = z.int().positive()
-export const expense_priority_schema = z.enum(['none','low', 'medium', 'high', 'highest'], {error: () => ({message:'Priority must be none, low, medium, high, or highest'})})
+export const expense_priority_schema = z.enum(['none','low', 'medium', 'high', 'highest'], {error: () => ({message:'Priority must be none, low, medium, high, or highest'})}).default('none')
+export const expense_name_schema = z.string().trim().max(50, {error:'Name must be max 50 characters'}).default('unnamed')
 
 export const createPersonalExpenseValidate = z.object({
+    name: expense_name_schema,
     description: expense_description_schema,
     amount: expense_amount_schema,
     currency: expense_currency_schema,
@@ -20,7 +22,10 @@ export const createPersonalExpenseValidate = z.object({
     priority: expense_priority_schema,
 })
 
-export const patchPersonalExpenseValidate = createPersonalExpenseValidate.partial()
+export const patchPersonalExpenseValidate = createPersonalExpenseValidate.partial().extend({
+    priority: expense_priority_schema.removeDefault().optional(),
+    name: expense_name_schema.removeDefault().optional(),
+})
 
 // Party expenses support four ways of splitting the bill. The payer always
 // counts as one of the people splitting it and if they're meant to be exempt,

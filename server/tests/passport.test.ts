@@ -5,7 +5,10 @@ import { pool } from '../src/config/db';
 import { findOrCreateGoogleUser } from '../src/config/passport';
 
 afterEach(async () => {
-  await pool.query("DELETE FROM users WHERE email LIKE '%@example.com'");
+  await pool.query("DELETE FROM users WHERE email = ANY($1)", [[
+    'newgoogleuser@example.com',
+    'existinguser@example.com',
+  ]]);
 });
 
 afterAll(async () => {
