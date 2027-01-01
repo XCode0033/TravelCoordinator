@@ -71,6 +71,7 @@ export const createParty: RequestHandler = async(req, res) => {
         }
         if(!party){
             await client.query('ROLLBACK')
+            console.log('Could not generate a unique party code after retries.')
             res.status(500).json({error:'Could not create party, try again'})
             return
         }
@@ -185,7 +186,7 @@ export const deleteParty: RequestHandler<{id:string}> = async(req, res) => {
             RETURNING *
             `, [user_id, party_id]
         )
-        console.log('Could not generate a unique party code after retries.')
+        console.log('Party deleted successfully.')
         res.status(200).json({deletedParty: deleteParty.rows[0]})
         return
     }catch(error){
@@ -511,7 +512,7 @@ export const partyByCode:RequestHandler<{code:string}> = async(req,res)=>{
         }
 }
 
-export const joinPartyByCode: RequestHandler<{code:string}> = async(req, res) => {
+export const joinPartyByCode: RequestHandler = async(req, res) => {
     const user_id = req.user?.user_id
     if(!user_id){
         console.log('No user found.')
