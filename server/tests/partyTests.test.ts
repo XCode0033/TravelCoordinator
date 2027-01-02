@@ -99,6 +99,26 @@ describe('Get parties', () => {
     expect(partyIds).toContain(ownersParty.party_id)
     expect(partyIds).not.toContain(someoneElsesParty.party_id)
   })
+  it('returns the role and member count for each party', async () => {
+    const party = await createParty(owner, 'Japan trip')
+    await joinParty(member, party).expect(201)
+
+    const ownerRes = await owner.agent.get('/api/me/parties').expect(200)
+    expect(ownerRes.body.parties).toContainEqual({
+      party_id: party.party_id,
+      party_name: 'Japan trip',
+      role: 'owner',
+      member_count: 2,
+    })
+
+    const memberRes = await member.agent.get('/api/me/parties').expect(200)
+    expect(memberRes.body.parties).toContainEqual({
+      party_id: party.party_id,
+      party_name: 'Japan trip',
+      role: 'member',
+      member_count: 2,
+    })
+  })
   it('returns 404 when the user has no parties', async() => {
     const res = await outsider.agent.get('/api/me/parties')
     .expect(404)
@@ -109,7 +129,12 @@ describe('Get parties', () => {
 
     const res = await member.agent.get(`/api/me/parties/${party.party_id}`)
     expect(res.status).toBe(200)
-    expect(res.body.party.party_name).toBe('Japan trip')
+    expect(res.body.party).toEqual({
+      party_id: party.party_id,
+      party_name: 'Japan trip',
+      party_code: party.party_code,
+      role: 'member',
+    })
   })
   it('returns 404 when a non-member looks up a party by id', async () => {
     const party = await createParty(owner)

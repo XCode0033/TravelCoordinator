@@ -48,7 +48,7 @@ useEffect(() => {
             }
             setExpenses(data.expenses)
         }catch(error){
-            console.error('Session failed', error)
+            console.error('Session failed: ', error)
             setError('Session failed')
         }finally{
             setIsLoading(false)

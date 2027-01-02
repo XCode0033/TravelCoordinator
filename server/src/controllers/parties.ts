@@ -19,7 +19,15 @@ export const getParties:RequestHandler = async(req,res) => {
     try{
         const findParties = await pool.query(
             `
-            SELECT parties.party_name, parties.party_id
+            SELECT
+                parties.party_id,
+                parties.party_name,
+                party_members.role,
+                (
+                    SELECT COUNT(*)::int
+                    FROM party_members AS all_members
+                    WHERE all_members.party_id = parties.party_id
+                ) AS member_count
             FROM parties
             JOIN party_members ON party_members.party_id = parties.party_id
             WHERE party_members.user_id = $1
@@ -30,9 +38,8 @@ export const getParties:RequestHandler = async(req,res) => {
             res.status(404).json({error:'No parties found.'})
             return;
         }
-        console.log('Before res 200')
+        
         res.status(200).json({parties:findParties.rows})
-        console.log('After res 200')
     }catch(error){
         console.log('Internal server error 500, parties catch block: ',error );
         res.status(500).json({error:'Internal server error.'});
@@ -104,7 +111,7 @@ export const findPartyById:RequestHandler<{id:string}> = async(req,res) => {
     try{
         const findParty = await pool.query(
         `
-        SELECT parties.party_name
+        SELECT parties.party_id, parties.party_name, parties.party_code, party_members.role
         FROM parties
         JOIN party_members ON party_members.party_id = parties.party_id
         WHERE party_members.user_id = $1 AND parties.party_id = $2

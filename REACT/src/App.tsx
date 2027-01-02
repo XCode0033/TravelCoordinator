@@ -4,6 +4,7 @@ import Login from "./Pages/Login"
 import Home from "./Pages/Home"
 import Expenses from "./Pages/Expenses"
 import ExpenseId from './Pages/ExpenseId'
+import Party from './Pages/Parties/Party'
 const App = () => {
   return (
     
@@ -13,6 +14,7 @@ const App = () => {
       <Route path="/home" element={<Home />} />
       <Route path="/expenses" element={<Expenses />} />
       <Route path="/expenses/:id" element={<ExpenseId/>}/>
+      <Route path="/party" element={<Party />} />
     </Routes>
     
   )

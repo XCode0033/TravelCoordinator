@@ -38,22 +38,25 @@ const Home = () => {
         setIsLoading(false)
       }
     }
-
+    
     checkAuth()
   }, [])
-
+  
   return (
     <>
       <div>
-        <div>
-          <Link to={'/Expenses'} className="text-white"> To Expenses</Link>
-          <h1>Home (/me for now)</h1>
+        <div className="flex flex-col">
+          <div id="links" className="text-gray-400 flex flex-col">
+    {isLoggedIn && me && (
+<p>Welcome, {me.display_name} ({me.email})</p>
+    )}
+            <h1>Pages:</h1>
+            <Link to={'/Expenses'}> To Expenses</Link>
+            <Link to={'/Party'}>To Parties</Link>
+          </div>
           
           {isLoading && <p>Loading...</p>}
           {error && <p className="text-red-600">{error}</p>}
-          {isLoggedIn && me && (
-            <p>Welcome, {me.display_name} ({me.email})</p>
-          )}
         </div>
       </div>
     </>
